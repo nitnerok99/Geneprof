@@ -1,0 +1,923 @@
+
+"use strict";
+
+// =============================================
+// PROF GENERATOR — APPLICATION
+// PC + MOBILE
+// =============================================
+
+const $ = (id) => document.getElementById(id);
+
+const STORAGE_KEY = "profGeneratorCollectionV2";
+
+let collection = [];
+let currentImage = "";
+let editingId = null;
+
+// ---------------------------------------------
+// RARETÉS
+// ---------------------------------------------
+
+const rarities = {
+  common: { label: "COMMUNE", symbol: "✦" },
+  rare: { label: "RARE", symbol: "✦✦" },
+  epic: { label: "ÉPIQUE", symbol: "✦✦✦" },
+  legendary: { label: "LÉGENDAIRE", symbol: "✦✦✦✦" },
+  mythic: { label: "MYTHIQUE", symbol: "✦✦✦✦✦" }
+};
+
+const fields = [
+  "cardName",
+  "cardSubject",
+  "cardLevel",
+  "cardHP",
+  "cardRarity",
+  "attack1Name",
+  "attack1Description",
+  "attack1Damage",
+  "attack2Name",
+  "attack2Description",
+  "attack2Damage",
+  "cardPower",
+  "cardWeakness",
+  "cardDescription",
+  "cardColor"
+];
+
+// ---------------------------------------------
+// INITIALISATION
+// ---------------------------------------------
+
+loadCollection();
+updateCollectionCount();
+updatePreview();
+renderCollection();
+
+fields.forEach((id) => {
+  $(id).addEventListener("input", updatePreview);
+  $(id).addEventListener("change", updatePreview);
+});
+
+$("cardImage").addEventListener("change", handleImageUpload);
+$("removeImage").addEventListener("click", removeImage);
+$("cardForm").addEventListener("submit", saveCard);
+$("resetButton").addEventListener("click", resetForm);
+$("downloadButton").addEventListener("click", downloadCard);
+
+$("collectionSearch").addEventListener("input", renderCollection);
+$("collectionFilter").addEventListener("change", renderCollection);
+
+$("collectionGrid").addEventListener("click", handleCollectionAction);
+
+document.querySelectorAll(".nav-btn").forEach((button) => {
+  button.addEventListener("click", () => {
+    showView(button.dataset.view);
+  });
+});
+
+$("homeButton").addEventListener("click", (event) => {
+  event.preventDefault();
+  showView("creator");
+});
+
+$("newCardButton").addEventListener("click", () => {
+  resetForm();
+  showView("creator");
+});
+
+$("emptyCreateButton").addEventListener("click", () => {
+  resetForm();
+  showView("creator");
+});
+
+// ---------------------------------------------
+// NAVIGATION
+// ---------------------------------------------
+
+function showView(viewName) {
+  document.querySelectorAll(".view").forEach((view) => {
+    view.classList.remove("active");
+  });
+
+  document.querySelectorAll(".nav-btn").forEach((button) => {
+    button.classList.toggle(
+      "active",
+      button.dataset.view === viewName
+    );
+  });
+
+  if (viewName === "collection") {
+    renderCollection();
+    $("collectionView").classList.add("active");
+  } else {
+    $("creatorView").classList.add("active");
+  }
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+// ---------------------------------------------
+// RÉCUPÉRATION DES INFORMATIONS
+// ---------------------------------------------
+
+function getCardData() {
+  const value = (id) => $(id).value.trim();
+
+  return {
+    id: editingId || createId(),
+    name: value("cardName") || "Sans nom",
+    subject: value("cardSubject") || "Professeur",
+    level: value("cardLevel") || "PROF",
+    hp: clampNumber(value("cardHP"), 10, 999, 120),
+    rarity: value("cardRarity"),
+    image: currentImage,
+
+    attack1Name: value("attack1Name") || "Attaque 1",
+    attack1Description: value("attack1Description"),
+    attack1Damage: clampNumber(value("attack1Damage"), 0, 999, 0),
+
+    attack2Name: value("attack2Name") || "Attaque 2",
+    attack2Description: value("attack2Description"),
+    attack2Damage: clampNumber(value("attack2Damage"), 0, 999, 0),
+
+    power: value("cardPower"),
+    weakness: value("cardWeakness"),
+    description: value("cardDescription"),
+    color: value("cardColor") || "#e7b94f"
+  };
+}
+
+function clampNumber(value, min, max, fallback) {
+  const number = Number(value);
+
+  if (!Number.isFinite(number)) return fallback;
+
+  return Math.max(min, Math.min(max, number));
+}
+
+function createId() {
+  return Date.now().toString(36) +
+    Math.random().toString(36).slice(2, 8);
+}
+
+// ---------------------------------------------
+// APERÇU EN DIRECT
+// ---------------------------------------------
+
+function updatePreview() {
+  const card = getCardData();
+  const rarity = rarities[card.rarity] || rarities.common;
+
+  $("previewName").textContent = card.name;
+  $("previewSubject").textContent = card.subject.toUpperCase();
+  $("previewHP").textContent = card.hp;
+  $("previewLevel").textContent = card.level || "PROF";
+
+  $("previewRarity").textContent =
+    rarity.symbol + " " + rarity.label;
+
+  $("previewPower").textContent =
+    card.power || "POUVOIR SPÉCIAL";
+
+  $("previewAttack1").textContent = card.attack1Name;
+  $("previewAttack1Description").textContent =
+    card.attack1Description;
+
+  $("previewDamage1").textContent = card.attack1Damage;
+
+  $("previewAttack2").textContent = card.attack2Name;
+  $("previewAttack2Description").textContent =
+    card.attack2Description;
+
+  $("previewDamage2").textContent = card.attack2Damage;
+
+  $("previewWeakness").textContent =
+    card.weakness || "—";
+
+  $("previewDescription").textContent =
+    card.description || "Une description apparaîtra ici.";
+
+  $("cardPreview").style.setProperty(
+    "--card-color",
+    card.color
+  );
+
+  $("cardPreview").className =
+    "trading-card rarity-" + card.rarity;
+
+  const previewImage = $("previewImage");
+  const placeholder = $("imagePlaceholder");
+
+  if (currentImage) {
+    previewImage.src = currentImage;
+    previewImage.hidden = false;
+    placeholder.hidden = true;
+  } else {
+    previewImage.removeAttribute("src");
+    previewImage.hidden = true;
+    placeholder.hidden = false;
+  }
+}
+
+// ---------------------------------------------
+// IMPORTATION IMAGE
+// ---------------------------------------------
+
+async function handleImageUpload(event) {
+  const file = event.target.files?.[0];
+
+  if (!file) return;
+
+  if (!file.type.startsWith("image/")) {
+    alert("Choisis un fichier image valide.");
+    return;
+  }
+
+  try {
+    currentImage = await compressImage(file);
+
+    $("imageFilename").textContent = file.name;
+    updatePreview();
+  } catch (error) {
+    console.error("Erreur image :", error);
+    alert("Impossible de charger cette image.");
+  }
+}
+
+function compressImage(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+
+    reader.onerror = () => reject(new Error("Lecture impossible"));
+
+    reader.onload = () => {
+      const image = new Image();
+
+      image.onerror = () => reject(new Error("Image invalide"));
+
+      image.onload = () => {
+        const maxSize = 1000;
+        const ratio = Math.min(
+          1,
+          maxSize / Math.max(image.width, image.height)
+        );
+
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(image.width * ratio);
+        canvas.height = Math.round(image.height * ratio);
+
+        const context = canvas.getContext("2d");
+        context.fillStyle = "#ffffff";
+        context.fillRect(0, 0, canvas.width, canvas.height);
+
+        context.drawImage(
+          image,
+          0,
+          0,
+          canvas.width,
+          canvas.height
+        );
+
+        resolve(canvas.toDataURL("image/jpeg", 0.84));
+      };
+
+      image.src = reader.result;
+    };
+
+    reader.readAsDataURL(file);
+  });
+}
+
+function removeImage() {
+  currentImage = "";
+  $("cardImage").value = "";
+  $("imageFilename").textContent = "Aucune image sélectionnée";
+  updatePreview();
+}
+
+// ---------------------------------------------
+// SAUVEGARDE COLLECTION
+// ---------------------------------------------
+
+function loadCollection() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    collection = saved ? JSON.parse(saved) : [];
+
+    if (!Array.isArray(collection)) {
+      collection = [];
+    }
+  } catch (error) {
+    console.error("Erreur de chargement :", error);
+    collection = [];
+  }
+}
+
+function persistCollection() {
+  try {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify(collection)
+    );
+
+    return true;
+  } catch (error) {
+    console.error("Erreur de sauvegarde :", error);
+
+    alert(
+      "La sauvegarde a échoué. L'image est peut-être trop volumineuse. " +
+      "Essaie avec une image plus légère."
+    );
+
+    return false;
+  }
+}
+
+function saveCard(event) {
+  event.preventDefault();
+
+  const card = getCardData();
+
+  if (editingId) {
+    const index = collection.findIndex(
+      (item) => item.id === editingId
+    );
+
+    if (index !== -1) {
+      collection[index] = card;
+    } else {
+      collection.push(card);
+    }
+  } else {
+    collection.push(card);
+  }
+
+  if (!persistCollection()) return;
+
+  updateCollectionCount();
+  renderCollection();
+
+  $("formMessage").textContent = editingId
+    ? "Carte modifiée avec succès !"
+    : "Carte sauvegardée dans ta collection !";
+
+  editingId = null;
+  $("saveButton").textContent = "＋ Sauvegarder la carte";
+}
+
+// ---------------------------------------------
+// RÉINITIALISATION
+// ---------------------------------------------
+
+function resetForm() {
+  $("cardForm").reset();
+
+  currentImage = "";
+  editingId = null;
+
+  $("cardName").value = "Nouveau professeur";
+  $("cardHP").value = 120;
+  $("cardRarity").value = "common";
+
+  $("attack1Name").value = "Interrogation surprise";
+  $("attack1Description").value =
+    "Le professeur sort un contrôle sans prévenir.";
+  $("attack1Damage").value = 50;
+
+  $("attack2Name").value = "Devoir maison";
+  $("attack2Description").value =
+    "Un exercice supplémentaire pour tout le monde.";
+  $("attack2Damage").value = 90;
+
+  $("cardColor").value = "#e7b94f";
+
+  $("imageFilename").textContent =
+    "Aucune image sélectionnée";
+
+  $("saveButton").textContent =
+    "＋ Sauvegarder la carte";
+
+  $("formMessage").textContent = "";
+
+  updatePreview();
+}
+
+// ---------------------------------------------
+// AFFICHAGE COLLECTION
+// ---------------------------------------------
+
+function updateCollectionCount() {
+  $("collectionCount").textContent = collection.length;
+}
+
+function renderCollection() {
+  const grid = $("collectionGrid");
+  const empty = $("emptyCollection");
+
+  const search = $("collectionSearch").value
+    .trim()
+    .toLowerCase();
+
+  const filter = $("collectionFilter").value;
+
+  const filtered = collection.filter((card) => {
+    const matchesSearch =
+      card.name.toLowerCase().includes(search) ||
+      card.subject.toLowerCase().includes(search);
+
+    const matchesRarity =
+      filter === "all" || card.rarity === filter;
+
+    return matchesSearch && matchesRarity;
+  });
+
+  grid.innerHTML = "";
+
+  empty.hidden = collection.length > 0;
+
+  if (collection.length > 0 && filtered.length === 0) {
+    grid.innerHTML =
+      '<p class="no-results">Aucune carte ne correspond à ta recherche.</p>';
+    return;
+  }
+
+  filtered.forEach((card) => {
+    const item = document.createElement("article");
+    item.className = "collection-item";
+
+    const mini = document.createElement("div");
+    mini.className = "collection-card-mini";
+    mini.style.setProperty("--mini-color", card.color || "#e7b94f");
+
+    if (card.image) {
+      const img = document.createElement("img");
+      img.src = card.image;
+      img.alt = "Illustration de " + card.name;
+      mini.appendChild(img);
+    } else {
+      const placeholder = document.createElement("span");
+      placeholder.className = "mini-placeholder";
+      placeholder.textContent = "✦";
+      mini.appendChild(placeholder);
+    }
+
+    const title = document.createElement("h3");
+    title.textContent = card.name;
+
+    const details = document.createElement("p");
+    details.textContent =
+      card.subject + " · " +
+      (rarities[card.rarity]?.label || "COMMUNE");
+
+    const actions = document.createElement("div");
+    actions.className = "collection-item-actions";
+
+    const editButton = document.createElement("button");
+    editButton.textContent = "Modifier";
+    editButton.dataset.action = "edit";
+    editButton.dataset.id = card.id;
+
+    const downloadButton = document.createElement("button");
+    downloadButton.textContent = "PNG";
+    downloadButton.dataset.action = "download";
+    downloadButton.dataset.id = card.id;
+
+    const deleteButton = document.createElement("button");
+    deleteButton.textContent = "×";
+    deleteButton.className = "delete-card";
+    deleteButton.dataset.action = "delete";
+    deleteButton.dataset.id = card.id;
+    deleteButton.setAttribute("aria-label", "Supprimer " + card.name);
+
+    actions.append(editButton, downloadButton, deleteButton);
+    item.append(mini, title, details, actions);
+    grid.appendChild(item);
+  });
+}
+
+function handleCollectionAction(event) {
+  const button = event.target.closest("button[data-action]");
+
+  if (!button) return;
+
+  const card = collection.find(
+    (item) => item.id === button.dataset.id
+  );
+
+  if (!card) return;
+
+  if (button.dataset.action === "edit") {
+    editCard(card);
+  }
+
+  if (button.dataset.action === "delete") {
+    deleteCard(card);
+  }
+
+  if (button.dataset.action === "download") {
+    downloadCard(card);
+  }
+}
+
+// ---------------------------------------------
+// MODIFICATION CARTE
+// ---------------------------------------------
+
+function editCard(card) {
+  editingId = card.id;
+
+  $("cardName").value = card.name || "";
+  $("cardSubject").value = card.subject || "";
+  $("cardLevel").value = card.level || "";
+  $("cardHP").value = card.hp || 120;
+  $("cardRarity").value = card.rarity || "common";
+
+  $("attack1Name").value = card.attack1Name || "";
+  $("attack1Description").value =
+    card.attack1Description || "";
+  $("attack1Damage").value = card.attack1Damage ?? 0;
+
+  $("attack2Name").value = card.attack2Name || "";
+  $("attack2Description").value =
+    card.attack2Description || "";
+  $("attack2Damage").value = card.attack2Damage ?? 0;
+
+  $("cardPower").value = card.power || "";
+  $("cardWeakness").value = card.weakness || "";
+  $("cardDescription").value = card.description || "";
+  $("cardColor").value = card.color || "#e7b94f";
+
+  currentImage = card.image || "";
+
+  $("imageFilename").textContent = currentImage
+    ? "Image de la carte chargée"
+    : "Aucune image sélectionnée";
+
+  $("saveButton").textContent = "✓ Enregistrer les modifications";
+  $("formMessage").textContent = "";
+
+  updatePreview();
+  showView("creator");
+}
+
+// ---------------------------------------------
+// SUPPRESSION CARTE
+// ---------------------------------------------
+
+function deleteCard(card) {
+  const confirmed = confirm(
+    "Supprimer définitivement la carte « " +
+    card.name +
+    " » ?"
+  );
+
+  if (!confirmed) return;
+
+  collection = collection.filter(
+    (item) => item.id !== card.id
+  );
+
+  if (!persistCollection()) return;
+
+  updateCollectionCount();
+  renderCollection();
+}
+
+// ---------------------------------------------
+// EXPORT PNG
+// ---------------------------------------------
+
+async function downloadCard(card = null) {
+  const data = card || getCardData();
+
+  const canvas = $("exportCanvas");
+  const context = canvas.getContext("2d");
+
+  const width = canvas.width;
+  const height = canvas.height;
+
+  context.clearRect(0, 0, width, height);
+
+  const color = data.color || "#e7b94f";
+  const rarity = rarities[data.rarity] || rarities.common;
+
+  // Fond et cadre
+  context.fillStyle = color;
+  context.fillRect(0, 0, width, height);
+
+  context.fillStyle = "#f4f0e7";
+  context.fillRect(20, 20, width - 40, height - 40);
+
+  context.strokeStyle = "#ffffff";
+  context.lineWidth = 5;
+  context.strokeRect(30, 30, width - 60, height - 60);
+
+  // Nom
+  context.fillStyle = "#17151b";
+  context.textAlign = "left";
+  context.font = "bold 28px Arial";
+  context.fillText(
+    data.subject.toUpperCase().slice(0, 30),
+    55,
+    72
+  );
+
+  context.font = "bold 46px Arial";
+  drawFittedText(
+    context,
+    data.name,
+    55,
+    125,
+    640,
+    46
+  );
+
+  // PV
+  context.textAlign = "right";
+  context.fillStyle = "#b62d36";
+  context.font = "bold 48px Arial";
+  context.fillText(data.hp + " PV", 845, 112);
+
+  // Illustration
+  const imageX = 55;
+  const imageY = 155;
+  const imageW = 790;
+  const imageH = 490;
+
+  context.fillStyle = "#d5cede";
+  context.fillRect(imageX, imageY, imageW, imageH);
+
+  if (data.image) {
+    try {
+      const image = await loadImage(data.image);
+      drawCoverImage(
+        context,
+        image,
+        imageX,
+        imageY,
+        imageW,
+        imageH
+      );
+    } catch (error) {
+      drawImagePlaceholder(context, imageX, imageY, imageW, imageH);
+    }
+  } else {
+    drawImagePlaceholder(context, imageX, imageY, imageW, imageH);
+  }
+
+  context.strokeStyle = "#ffffff";
+  context.lineWidth = 12;
+  context.strokeRect(imageX, imageY, imageW, imageH);
+
+  // Rareté et pouvoir
+  context.fillStyle = "#24202c";
+  context.textAlign = "left";
+  context.font = "bold 23px Arial";
+  context.fillText(
+    rarity.symbol + " " + rarity.label,
+    55,
+    690
+  );
+
+  context.textAlign = "right";
+  context.font = "bold 21px Arial";
+  drawFittedText(
+    context,
+    data.power || "POUVOIR SPÉCIAL",
+    840,
+    690,
+    420,
+    21,
+    true
+  );
+
+  context.strokeStyle = "rgba(0,0,0,.25)";
+  context.lineWidth = 2;
+  context.beginPath();
+  context.moveTo(55, 710);
+  context.lineTo(845, 710);
+  context.stroke();
+
+  // Attaques
+  drawAttack(
+    context,
+    data.attack1Name,
+    data.attack1Description,
+    data.attack1Damage,
+    765
+  );
+
+  drawAttack(
+    context,
+    data.attack2Name,
+    data.attack2Description,
+    data.attack2Damage,
+    900
+  );
+
+  // Faiblesse
+  context.textAlign = "left";
+  context.fillStyle = "#24202c";
+  context.font = "bold 23px Arial";
+  context.fillText("FAIBLESSE", 55, 1030);
+
+  context.font = "24px Arial";
+  context.fillText(
+    fitText(data.weakness || "—", 50),
+    230,
+    1030
+  );
+
+  // Description
+  context.font = "22px Arial";
+  drawWrappedText(
+    context,
+    data.description || "Une carte créée avec PROF GENERATOR.",
+    55,
+    1080,
+    790,
+    30,
+    3
+  );
+
+  // Pied de carte
+  context.strokeStyle = "rgba(0,0,0,.25)";
+  context.beginPath();
+  context.moveTo(55, 1180);
+  context.lineTo(845, 1180);
+  context.stroke();
+
+  context.font = "bold 17px Arial";
+  context.fillStyle = "#393342";
+  context.fillText("PROF GENERATOR", 55, 1215);
+
+  context.textAlign = "right";
+  context.fillText(
+    "CARTE À COLLECTIONNER",
+    845,
+    1215
+  );
+
+  const link = document.createElement("a");
+  link.download = slugify(data.name) + ".png";
+  link.href = canvas.toDataURL("image/png");
+  link.click();
+}
+
+function drawAttack(context, name, description, damage, y) {
+  context.fillStyle = "#24202c";
+  context.textAlign = "left";
+  context.font = "bold 32px Arial";
+  drawFittedText(context, name, 95, y, 600, 32);
+
+  context.textAlign = "right";
+  context.font = "bold 39px Arial";
+  context.fillText(damage, 840, y);
+
+  context.textAlign = "left";
+  context.font = "20px Arial";
+  drawWrappedText(
+    context,
+    description || " ",
+    95,
+    y + 35,
+    650,
+    25,
+    2
+  );
+
+  context.fillStyle = "#b69aff";
+  context.beginPath();
+  context.arc(65, y - 10, 19, 0, Math.PI * 2);
+  context.fill();
+
+  context.fillStyle = "#ffffff";
+  context.textAlign = "center";
+  context.font = "bold 22px Arial";
+  context.fillText("✦", 65, y - 2);
+}
+
+function drawImagePlaceholder(context, x, y, width, height) {
+  context.fillStyle = "#d5cede";
+  context.fillRect(x, y, width, height);
+
+  context.fillStyle = "#514663";
+  context.textAlign = "center";
+  context.font = "bold 38px Arial";
+  context.fillText("TON ILLUSTRATION", x + width / 2, y + height / 2);
+}
+
+function drawCoverImage(context, image, x, y, width, height) {
+  const scale = Math.max(
+    width / image.width,
+    height / image.height
+  );
+
+  const sourceWidth = width / scale;
+  const sourceHeight = height / scale;
+
+  const sourceX = (image.width - sourceWidth) / 2;
+  const sourceY = (image.height - sourceHeight) / 2;
+
+  context.drawImage(
+    image,
+    sourceX,
+    sourceY,
+    sourceWidth,
+    sourceHeight,
+    x,
+    y,
+    width,
+    height
+  );
+}
+
+function drawFittedText(
+  context,
+  text,
+  x,
+  y,
+  maxWidth,
+  fontSize,
+  alignRight = false
+) {
+  let size = fontSize;
+
+  context.textAlign = alignRight ? "right" : "left";
+
+  while (
+    size > 15 &&
+    context.measureText(text).width > maxWidth
+  ) {
+    size -= 1;
+    context.font = "bold " + size + "px Arial";
+  }
+
+  context.fillText(text, x, y, maxWidth);
+}
+
+function drawWrappedText(
+  context,
+  text,
+  x,
+  y,
+  maxWidth,
+  lineHeight,
+  maxLines = 3
+) {
+  const words = String(text).split(/\s+/);
+  let line = "";
+  let lines = 0;
+
+  context.textAlign = "left";
+
+  for (const word of words) {
+    const test = line ? line + " " + word : word;
+
+    if (
+      context.measureText(test).width > maxWidth &&
+      line
+    ) {
+      context.fillText(line, x, y);
+      y += lineHeight;
+      lines++;
+
+      if (lines >= maxLines) return;
+
+      line = word;
+    } else {
+      line = test;
+    }
+  }
+
+  if (line && lines < maxLines) {
+    context.fillText(line, x, y);
+  }
+}
+
+function fitText(text, maxLength) {
+  const value = String(text || "—");
+
+  return value.length > maxLength
+    ? value.slice(0, maxLength - 1) + "…"
+    : value;
+}
+
+function loadImage(source) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+
+    image.onload = () => resolve(image);
+    image.onerror = reject;
+    image.src = source;
+  });
+}
+
+function slugify(text) {
+  return String(text)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "") || "carte";
+}

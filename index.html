@@ -1,0 +1,258 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#10101a">
+  <title>PROF GENERATOR</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" id="homeButton">
+      <span class="brand-icon">P</span>
+      <span>PROF <b>GENERATOR</b></span>
+    </a>
+    <nav>
+      <button class="nav-btn active" data-view="creator">Créer une carte</button>
+      <button class="nav-btn" data-view="collection">Ma collection <span id="collectionCount">0</span></button>
+    </nav>
+  </header>
+
+  <main>
+    <section class="page-heading">
+      <div>
+        <p class="eyebrow">TON ATELIER DE CARTES</p>
+        <h1>Crée ta propre <span>carte.</span></h1>
+        <p class="subtitle">Imagine, personnalise et collectionne tes professeurs.</p>
+      </div>
+      <div class="heading-decoration">✦</div>
+    </section>
+
+    <section id="creatorView" class="view active">
+      <div class="workspace">
+        <section class="editor-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">ÉDITEUR</p>
+              <h2>Personnalisation</h2>
+            </div>
+            <span class="step-tag">01 / CRÉATION</span>
+          </div>
+
+          <form id="cardForm">
+            <div class="form-section">
+              <h3><span>01</span> Identité</h3>
+              <label for="cardName">Nom de la carte</label>
+              <input id="cardName" maxlength="32" placeholder="Ex : Monsieur Dupont" value="Nouveau professeur">
+
+              <div class="two-columns">
+                <div>
+                  <label for="cardSubject">Matière</label>
+                  <input id="cardSubject" maxlength="24" placeholder="Mathématiques">
+                </div>
+                <div>
+                  <label for="cardLevel">Niveau / classe</label>
+                  <input id="cardLevel" maxlength="20" placeholder="Terminale">
+                </div>
+              </div>
+
+              <div class="two-columns">
+                <div>
+                  <label for="cardHP">Points de vie (PV)</label>
+                  <input id="cardHP" type="number" min="10" max="999" value="120">
+                </div>
+                <div>
+                  <label for="cardRarity">Rareté</label>
+                  <select id="cardRarity">
+                    <option value="common">Commune</option>
+                    <option value="rare">Rare</option>
+                    <option value="epic">Épique</option>
+                    <option value="legendary">Légendaire</option>
+                    <option value="mythic">Mythique</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-section">
+              <h3><span>02</span> Illustration</h3>
+              <label class="upload-zone" for="cardImage">
+                <span class="upload-icon">＋</span>
+                <strong>Importer une image</strong>
+                <small>Depuis ton PC ou la galerie de ton téléphone</small>
+                <span class="upload-filename" id="imageFilename">Aucune image sélectionnée</span>
+              </label>
+              <input id="cardImage" type="file" accept="image/*" hidden>
+              <button type="button" class="text-button" id="removeImage">Retirer l'image</button>
+            </div>
+
+            <div class="form-section">
+              <h3><span>03</span> Attaques</h3>
+              <div class="attack-editor">
+                <p class="attack-number">ATTAQUE 1</p>
+                <label for="attack1Name">Nom de l'attaque</label>
+                <input id="attack1Name" maxlength="30" value="Interrogation surprise">
+                <label for="attack1Description">Description</label>
+                <textarea id="attack1Description" maxlength="110" rows="2" placeholder="Décris l'attaque...">Le professeur sort un contrôle sans prévenir.</textarea>
+                <label for="attack1Damage">Dégâts</label>
+                <input id="attack1Damage" type="number" min="0" max="999" value="50">
+              </div>
+
+              <div class="attack-editor">
+                <p class="attack-number">ATTAQUE 2</p>
+                <label for="attack2Name">Nom de l'attaque</label>
+                <input id="attack2Name" maxlength="30" value="Devoir maison">
+                <label for="attack2Description">Description</label>
+                <textarea id="attack2Description" maxlength="110" rows="2" placeholder="Décris l'attaque...">Un exercice supplémentaire pour tout le monde.</textarea>
+                <label for="attack2Damage">Dégâts</label>
+                <input id="attack2Damage" type="number" min="0" max="999" value="90">
+              </div>
+            </div>
+
+            <div class="form-section">
+              <h3><span>04</span> Détails supplémentaires</h3>
+              <label for="cardPower">Pouvoir spécial</label>
+              <input id="cardPower" maxlength="50" placeholder="Ex : Silence absolu">
+
+              <label for="cardWeakness">Faiblesse</label>
+              <input id="cardWeakness" maxlength="40" placeholder="Ex : Le vendredi après-midi">
+
+              <label for="cardDescription">Description de la carte</label>
+              <textarea id="cardDescription" maxlength="180" rows="3" placeholder="Une petite description drôle..."></textarea>
+
+              <label for="cardColor">Couleur de la carte</label>
+              <div class="color-row">
+                <input id="cardColor" type="color" value="#e7b94f">
+                <span>Choisis la couleur principale du cadre</span>
+              </div>
+            </div>
+
+            <div class="editor-actions">
+              <button type="button" class="secondary-button" id="resetButton">Réinitialiser</button>
+              <button type="submit" class="primary-button" id="saveButton">＋ Sauvegarder la carte</button>
+            </div>
+            <p class="form-message" id="formMessage" aria-live="polite"></p>
+          </form>
+        </section>
+
+        <aside class="preview-panel">
+          <div class="preview-heading">
+            <div>
+              <p class="eyebrow">APERÇU EN DIRECT</p>
+              <h2>Ta carte</h2>
+            </div>
+            <span class="live-indicator"><i></i> LIVE</span>
+          </div>
+
+          <div class="card-stage">
+            <article class="trading-card rarity-common" id="cardPreview">
+              <div class="card-inner">
+                <div class="card-topline">
+                  <div>
+                    <span class="card-small-label" id="previewSubject">PROFESSEUR</span>
+                    <h2 id="previewName">Nouveau professeur</h2>
+                  </div>
+                  <div class="hp-display">
+                    <small>PV</small>
+                    <strong id="previewHP">120</strong>
+                    <span>✦</span>
+                  </div>
+                </div>
+
+                <div class="illustration-frame">
+                  <img id="previewImage" alt="Illustration de la carte" hidden>
+                  <div class="image-placeholder" id="imagePlaceholder">
+                    <span>✦</span>
+                    <strong>TON ILLUSTRATION</strong>
+                    <small>Ajoute une image pour personnaliser ta carte</small>
+                  </div>
+                  <span class="level-chip" id="previewLevel">PROF</span>
+                </div>
+
+                <div class="card-rarity-line">
+                  <span id="previewRarity">✦ COMMUNE</span>
+                  <span id="previewPower">POUVOIR SPÉCIAL</span>
+                </div>
+
+                <div class="preview-attacks">
+                  <div class="preview-attack">
+                    <div class="attack-symbol">✦</div>
+                    <div class="attack-copy">
+                      <strong id="previewAttack1">Interrogation surprise</strong>
+                      <p id="previewAttack1Description">Le professeur sort un contrôle sans prévenir.</p>
+                    </div>
+                    <b><span id="previewDamage1">50</span></b>
+                  </div>
+                  <div class="preview-attack">
+                    <div class="attack-symbol">✦</div>
+                    <div class="attack-copy">
+                      <strong id="previewAttack2">Devoir maison</strong>
+                      <p id="previewAttack2Description">Un exercice supplémentaire pour tout le monde.</p>
+                    </div>
+                    <b><span id="previewDamage2">90</span></b>
+                  </div>
+                </div>
+
+                <div class="card-bottom">
+                  <div class="weakness"><b>FAIBLESSE</b><span id="previewWeakness">—</span></div>
+                  <p id="previewDescription">Une description apparaîtra ici.</p>
+                  <div class="card-footer">
+                    <span>PROF GENERATOR</span>
+                    <span id="previewEdition">CARTE 001</span>
+                  </div>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <button type="button" class="download-button" id="downloadButton">↓ Télécharger la carte en PNG</button>
+          <p class="preview-note">L'aperçu se met à jour automatiquement pendant que tu écris.</p>
+        </aside>
+      </div>
+    </section>
+
+    <section id="collectionView" class="view">
+      <div class="collection-heading">
+        <div>
+          <p class="eyebrow">TES CRÉATIONS</p>
+          <h2>Ma collection</h2>
+          <p class="subtitle">Toutes les cartes que tu as sauvegardées.</p>
+        </div>
+        <button class="primary-button" id="newCardButton">＋ Nouvelle carte</button>
+      </div>
+
+      <div class="collection-tools">
+        <input id="collectionSearch" type="search" placeholder="Rechercher une carte...">
+        <select id="collectionFilter">
+          <option value="all">Toutes les raretés</option>
+          <option value="common">Communes</option>
+          <option value="rare">Rares</option>
+          <option value="epic">Épiques</option>
+          <option value="legendary">Légendaires</option>
+          <option value="mythic">Mythiques</option>
+        </select>
+      </div>
+
+      <div class="collection-grid" id="collectionGrid"></div>
+      <div class="empty-collection" id="emptyCollection">
+        <div>✦</div>
+        <h3>Ta collection est vide</h3>
+        <p>Crée ta première carte pour commencer !</p>
+        <button class="primary-button" id="emptyCreateButton">Créer ma première carte</button>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>PROF GENERATOR</span>
+    <span>Crée tes propres cartes ✦</span>
+  </footer>
+
+  <canvas id="exportCanvas" width="900" height="1260" hidden></canvas>
+</body>
+</html>
