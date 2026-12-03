@@ -1,9 +1,7 @@
-
 "use strict";
 
 // =============================================
-// POKEPROF — APPLICATION
-// PC + MOBILE
+// POKEPROF — APPLICATION PC + MOBILE
 // =============================================
 
 const $ = (id) => document.getElementById(id);
@@ -14,10 +12,7 @@ const OLD_STORAGE_KEY = "profGeneratorCollectionV2";
 let collection = [];
 let currentImage = "";
 let editingId = null;
-
-// ---------------------------------------------
-// RARETÉS
-// ---------------------------------------------
+let cardZoomOverlay = null;
 
 const rarities = {
   common: { label: "COMMUNE", symbol: "✦" },
@@ -28,26 +23,16 @@ const rarities = {
 };
 
 const fields = [
-  "cardName",
-  "cardSubject",
-  "cardLevel",
-  "cardHP",
-  "cardRarity",
-  "attack1Name",
-  "attack1Description",
-  "attack1Damage",
-  "attack2Name",
-  "attack2Description",
-  "attack2Damage",
-  "cardPower",
-  "cardWeakness",
-  "cardDescription",
-  "cardColor"
+  "cardName", "cardSubject", "cardLevel", "cardHP",
+  "cardRarity", "attack1Name", "attack1Description",
+  "attack1Damage", "attack2Name", "attack2Description",
+  "attack2Damage", "cardPower", "cardWeakness",
+  "cardDescription", "cardColor"
 ];
 
-// ---------------------------------------------
+// =============================================
 // INITIALISATION
-// ---------------------------------------------
+// =============================================
 
 loadCollection();
 updateCollectionCount();
@@ -63,19 +48,18 @@ $("cardImage").addEventListener("change", handleImageUpload);
 $("removeImage").addEventListener("click", removeImage);
 $("cardForm").addEventListener("submit", saveCard);
 $("resetButton").addEventListener("click", resetForm);
-
-// Important : ne pas transmettre l'événement du clic à downloadCard.
 $("downloadButton").addEventListener("click", () => downloadCard());
 
 $("collectionSearch").addEventListener("input", renderCollection);
 $("collectionFilter").addEventListener("change", renderCollection);
-
 $("collectionGrid").addEventListener("click", handleCollectionAction);
 
+$("cardPreview").addEventListener("click", () => {
+  openCardZoom(getCardData());
+});
+
 document.querySelectorAll(".nav-btn").forEach((button) => {
-  button.addEventListener("click", () => {
-    showView(button.dataset.view);
-  });
+  button.addEventListener("click", () => showView(button.dataset.view));
 });
 
 $("homeButton").addEventListener("click", (event) => {
@@ -93,11 +77,13 @@ $("emptyCreateButton").addEventListener("click", () => {
   showView("creator");
 });
 
-// ---------------------------------------------
+// =============================================
 // NAVIGATION
-// ---------------------------------------------
+// =============================================
 
 function showView(viewName) {
+  closeCardZoom();
+
   document.querySelectorAll(".view").forEach((view) => {
     view.classList.remove("active");
   });
@@ -119,9 +105,9 @@ function showView(viewName) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-// ---------------------------------------------
+// =============================================
 // OUTILS
-// ---------------------------------------------
+// =============================================
 
 function createId() {
   return Date.now().toString(36) +
@@ -163,9 +149,9 @@ function getCardData() {
   };
 }
 
-// ---------------------------------------------
+// =============================================
 // APERÇU EN DIRECT
-// ---------------------------------------------
+// =============================================
 
 function updatePreview() {
   const card = getCardData();
@@ -175,35 +161,23 @@ function updatePreview() {
   $("previewSubject").textContent = card.subject.toUpperCase();
   $("previewHP").textContent = card.hp;
   $("previewLevel").textContent = card.level || "PROF";
-
-  $("previewRarity").textContent =
-    rarity.symbol + " " + rarity.label;
-
-  $("previewPower").textContent =
-    card.power || "POUVOIR SPÉCIAL";
+  $("previewRarity").textContent = rarity.symbol + " " + rarity.label;
+  $("previewPower").textContent = card.power || "POUVOIR SPÉCIAL";
 
   $("previewAttack1").textContent = card.attack1Name;
-  $("previewAttack1Description").textContent =
-    card.attack1Description;
-
+  $("previewAttack1Description").textContent = card.attack1Description;
   $("previewDamage1").textContent = card.attack1Damage;
 
   $("previewAttack2").textContent = card.attack2Name;
-  $("previewAttack2Description").textContent =
-    card.attack2Description;
-
+  $("previewAttack2Description").textContent = card.attack2Description;
   $("previewDamage2").textContent = card.attack2Damage;
 
-  $("previewWeakness").textContent =
-    card.weakness || "—";
-
+  $("previewWeakness").textContent = card.weakness || "—";
   $("previewDescription").textContent =
     card.description || "Une description apparaîtra ici.";
 
-  $("cardPreview").style.setProperty(
-    "--card-color",
-    card.color
-  );
+  $("cardPreview").style.setProperty("--card-color", card.color);
+  $("cardPreview").style.cursor = "zoom-in";
 
   const safeRarity = rarities[card.rarity] ? card.rarity : "common";
 
@@ -224,9 +198,120 @@ function updatePreview() {
   }
 }
 
-// ---------------------------------------------
+// =============================================
+// ZOOM PLEIN ÉCRAN DES CARTES
+// =============================================
+
+function createZoomOverlay() {
+  if (cardZoomOverlay) return;
+
+  cardZoomOverlay = document.createElement("div");
+  cardZoomOverlay.className = "card-zoom-overlay";
+  cardZoomOverlay.setAttribute("role", "dialog");
+  cardZoomOverlay.setAttribute("aria-modal", "true");
+  cardZoomOverlay.setAttribute("aria-label", "Carte agrandie");
+
+  cardZoomOverlay.innerHTML = `
+    <button class="card-zoom-close" type="button"
+      aria-label="Fermer le zoom">×</button>
+    <div class="card-zoom-content"></div>
+    <p class="card-zoom-hint">Appuie à côté de la carte pour fermer</p>
+  `;
+
+  document.body.appendChild(cardZoomOverlay);
+
+  cardZoomOverlay.addEventListener("click", (event) => {
+    if (
+      event.target === cardZoomOverlay ||
+      event.target.closest(".card-zoom-close")
+    ) {
+      closeCardZoom();
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closeCardZoom();
+  });
+}
+
+function openCardZoom(card) {
+  if (!card) return;
+
+  createZoomOverlay();
+
+  const content = cardZoomOverlay.querySelector(".card-zoom-content");
+  content.innerHTML = "";
+
+  const clone = $("cardPreview").cloneNode(true);
+  clone.removeAttribute("id");
+
+  const rarity = rarities[card.rarity] || rarities.common;
+
+  const setText = (id, value) => {
+    const element = clone.querySelector("#" + id);
+    if (element) element.textContent = value;
+  };
+
+  setText("previewName", card.name || "Sans nom");
+  setText("previewSubject", (card.subject || "Professeur").toUpperCase());
+  setText("previewHP", card.hp || 120);
+  setText("previewLevel", card.level || "PROF");
+  setText("previewRarity", rarity.symbol + " " + rarity.label);
+  setText("previewPower", card.power || "POUVOIR SPÉCIAL");
+
+  setText("previewAttack1", card.attack1Name || "Attaque 1");
+  setText("previewAttack1Description", card.attack1Description || "");
+  setText("previewDamage1", card.attack1Damage ?? 0);
+
+  setText("previewAttack2", card.attack2Name || "Attaque 2");
+  setText("previewAttack2Description", card.attack2Description || "");
+  setText("previewDamage2", card.attack2Damage ?? 0);
+
+  setText("previewWeakness", card.weakness || "—");
+  setText(
+    "previewDescription",
+    card.description || "Une description apparaîtra ici."
+  );
+
+  clone.style.setProperty("--card-color", card.color || "#e7b94f");
+  clone.className =
+    "trading-card zoomed-card rarity-" +
+    (rarities[card.rarity] ? card.rarity : "common");
+
+  const image = clone.querySelector("#previewImage");
+  const placeholder = clone.querySelector("#imagePlaceholder");
+
+  if (card.image) {
+    image.src = card.image;
+    image.hidden = false;
+    placeholder.hidden = true;
+  } else {
+    image.removeAttribute("src");
+    image.hidden = true;
+    placeholder.hidden = false;
+  }
+
+  // Supprime les identifiants dupliqués dans la copie.
+  clone.querySelectorAll("[id]").forEach((element) => {
+    element.removeAttribute("id");
+  });
+
+  content.appendChild(clone);
+
+  cardZoomOverlay.classList.add("active");
+  document.body.classList.add("zoom-open");
+}
+
+function closeCardZoom() {
+  if (!cardZoomOverlay) return;
+
+  cardZoomOverlay.classList.remove("active");
+  document.body.classList.remove("zoom-open");
+}
+
+// =============================================
 // IMPORTATION IMAGE
-// ---------------------------------------------
+// =============================================
 
 async function handleImageUpload(event) {
   const file = event.target.files?.[0];
@@ -240,7 +325,6 @@ async function handleImageUpload(event) {
 
   try {
     currentImage = await compressImage(file);
-
     $("imageFilename").textContent = file.name;
     updatePreview();
   } catch (error) {
@@ -307,16 +391,14 @@ function removeImage() {
   updatePreview();
 }
 
-// ---------------------------------------------
+// =============================================
 // SAUVEGARDE COLLECTION
-// ---------------------------------------------
+// =============================================
 
 function loadCollection() {
   try {
     let saved = localStorage.getItem(STORAGE_KEY);
 
-    // Récupération automatique de l'ancienne collection
-    // PROF GENERATOR pour ne pas perdre les anciennes cartes.
     if (!saved) {
       saved = localStorage.getItem(OLD_STORAGE_KEY);
 
@@ -327,9 +409,7 @@ function loadCollection() {
 
     collection = saved ? JSON.parse(saved) : [];
 
-    if (!Array.isArray(collection)) {
-      collection = [];
-    }
+    if (!Array.isArray(collection)) collection = [];
   } catch (error) {
     console.error("Erreur de chargement :", error);
     collection = [];
@@ -338,11 +418,7 @@ function loadCollection() {
 
 function persistCollection() {
   try {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify(collection)
-    );
-
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(collection));
     return true;
   } catch (error) {
     console.error("Erreur de sauvegarde :", error);
@@ -363,9 +439,7 @@ function saveCard(event) {
   const card = getCardData();
 
   if (wasEditing) {
-    const index = collection.findIndex(
-      (item) => item.id === editingId
-    );
+    const index = collection.findIndex((item) => item.id === editingId);
 
     if (index !== -1) {
       collection[index] = card;
@@ -380,8 +454,6 @@ function saveCard(event) {
 
   updateCollectionCount();
   renderCollection();
-
-  // On réinitialise le formulaire après la sauvegarde.
   resetForm();
 
   $("formMessage").textContent = wasEditing
@@ -389,9 +461,9 @@ function saveCard(event) {
     : "Carte sauvegardée dans ta collection !";
 }
 
-// ---------------------------------------------
+// =============================================
 // RÉINITIALISATION
-// ---------------------------------------------
+// =============================================
 
 function resetForm() {
   $("cardForm").reset();
@@ -415,20 +487,16 @@ function resetForm() {
 
   $("cardColor").value = "#e7b94f";
 
-  $("imageFilename").textContent =
-    "Aucune image sélectionnée";
-
-  $("saveButton").textContent =
-    "＋ Sauvegarder la carte";
-
+  $("imageFilename").textContent = "Aucune image sélectionnée";
+  $("saveButton").textContent = "＋ Sauvegarder la carte";
   $("formMessage").textContent = "";
 
   updatePreview();
 }
 
-// ---------------------------------------------
+// =============================================
 // AFFICHAGE COLLECTION
-// ---------------------------------------------
+// =============================================
 
 function updateCollectionCount() {
   $("collectionCount").textContent = collection.length;
@@ -438,10 +506,7 @@ function renderCollection() {
   const grid = $("collectionGrid");
   const empty = $("emptyCollection");
 
-  const search = $("collectionSearch").value
-    .trim()
-    .toLowerCase();
-
+  const search = $("collectionSearch").value.trim().toLowerCase();
   const filter = $("collectionFilter").value;
 
   const filtered = collection.filter((card) => {
@@ -472,10 +537,12 @@ function renderCollection() {
 
     const mini = document.createElement("div");
     mini.className = "collection-card-mini";
-    mini.style.setProperty(
-      "--mini-color",
-      card.color || "#e7b94f"
-    );
+    mini.dataset.action = "zoom";
+    mini.dataset.id = card.id;
+    mini.style.setProperty("--mini-color", card.color || "#e7b94f");
+    mini.setAttribute("role", "button");
+    mini.setAttribute("tabindex", "0");
+    mini.setAttribute("aria-label", "Agrandir la carte " + card.name);
 
     if (card.image) {
       const img = document.createElement("img");
@@ -515,10 +582,7 @@ function renderCollection() {
     deleteButton.className = "delete-card";
     deleteButton.dataset.action = "delete";
     deleteButton.dataset.id = card.id;
-    deleteButton.setAttribute(
-      "aria-label",
-      "Supprimer " + card.name
-    );
+    deleteButton.setAttribute("aria-label", "Supprimer " + card.name);
 
     actions.append(editButton, downloadButton, deleteButton);
     item.append(mini, title, details, actions);
@@ -527,34 +591,29 @@ function renderCollection() {
 }
 
 function handleCollectionAction(event) {
-  const button = event.target.closest("button[data-action]");
+  const target = event.target.closest("[data-action]");
 
-  if (!button) return;
+  if (!target) return;
 
-  const card = collection.find(
-    (item) => item.id === button.dataset.id
-  );
+  const card = collection.find((item) => item.id === target.dataset.id);
 
   if (!card) return;
 
-  if (button.dataset.action === "edit") {
-    editCard(card);
-  }
+  const action = target.dataset.action;
 
-  if (button.dataset.action === "delete") {
-    deleteCard(card);
-  }
-
-  if (button.dataset.action === "download") {
-    downloadCard(card);
-  }
+  if (action === "zoom") openCardZoom(card);
+  if (action === "edit") editCard(card);
+  if (action === "delete") deleteCard(card);
+  if (action === "download") downloadCard(card);
 }
 
-// ---------------------------------------------
+// =============================================
 // MODIFICATION CARTE
-// ---------------------------------------------
+// =============================================
 
 function editCard(card) {
+  closeCardZoom();
+
   editingId = card.id;
 
   $("cardName").value = card.name || "";
@@ -564,13 +623,11 @@ function editCard(card) {
   $("cardRarity").value = card.rarity || "common";
 
   $("attack1Name").value = card.attack1Name || "";
-  $("attack1Description").value =
-    card.attack1Description || "";
+  $("attack1Description").value = card.attack1Description || "";
   $("attack1Damage").value = card.attack1Damage ?? 0;
 
   $("attack2Name").value = card.attack2Name || "";
-  $("attack2Description").value =
-    card.attack2Description || "";
+  $("attack2Description").value = card.attack2Description || "";
   $("attack2Damage").value = card.attack2Damage ?? 0;
 
   $("cardPower").value = card.power || "";
@@ -584,31 +641,25 @@ function editCard(card) {
     ? "Image de la carte chargée"
     : "Aucune image sélectionnée";
 
-  $("saveButton").textContent =
-    "✓ Enregistrer les modifications";
-
+  $("saveButton").textContent = "✓ Enregistrer les modifications";
   $("formMessage").textContent = "";
 
   updatePreview();
   showView("creator");
 }
 
-// ---------------------------------------------
+// =============================================
 // SUPPRESSION CARTE
-// ---------------------------------------------
+// =============================================
 
 function deleteCard(card) {
   const confirmed = confirm(
-    "Supprimer définitivement la carte « " +
-    card.name +
-    " » ?"
+    "Supprimer définitivement la carte « " + card.name + " » ?"
   );
 
   if (!confirmed) return;
 
-  collection = collection.filter(
-    (item) => item.id !== card.id
-  );
+  collection = collection.filter((item) => item.id !== card.id);
 
   if (!persistCollection()) return;
 
@@ -616,9 +667,9 @@ function deleteCard(card) {
   renderCollection();
 }
 
-// ---------------------------------------------
+// =============================================
 // EXPORT PNG
-// ---------------------------------------------
+// =============================================
 
 async function downloadCard(card = null) {
   const data = card || getCardData();
@@ -639,7 +690,6 @@ async function downloadCard(card = null) {
   const color = data.color || "#e7b94f";
   const rarity = rarities[data.rarity] || rarities.common;
 
-  // Fond et cadre
   context.fillStyle = color;
   context.fillRect(0, 0, width, height);
 
@@ -650,7 +700,6 @@ async function downloadCard(card = null) {
   context.lineWidth = 5;
   context.strokeRect(30, 30, width - 60, height - 60);
 
-  // Nom et matière
   context.fillStyle = "#17151b";
   context.textAlign = "left";
   context.font = "bold 28px Arial";
@@ -663,16 +712,8 @@ async function downloadCard(card = null) {
 
   context.font = "bold 46px Arial";
 
-  drawFittedText(
-    context,
-    data.name || "Sans nom",
-    55,
-    125,
-    640,
-    46
-  );
+  drawFittedText(context, data.name || "Sans nom", 55, 125, 640, 46);
 
-  // PV
   context.textAlign = "right";
   context.fillStyle = "#b62d36";
   context.font = "bold 48px Arial";
@@ -683,7 +724,6 @@ async function downloadCard(card = null) {
     112
   );
 
-  // Illustration
   const imageX = 55;
   const imageY = 155;
   const imageW = 790;
@@ -695,48 +735,22 @@ async function downloadCard(card = null) {
   if (data.image) {
     try {
       const image = await loadImage(data.image);
-
-      drawCoverImage(
-        context,
-        image,
-        imageX,
-        imageY,
-        imageW,
-        imageH
-      );
+      drawCoverImage(context, image, imageX, imageY, imageW, imageH);
     } catch (error) {
-      drawImagePlaceholder(
-        context,
-        imageX,
-        imageY,
-        imageW,
-        imageH
-      );
+      drawImagePlaceholder(context, imageX, imageY, imageW, imageH);
     }
   } else {
-    drawImagePlaceholder(
-      context,
-      imageX,
-      imageY,
-      imageW,
-      imageH
-    );
+    drawImagePlaceholder(context, imageX, imageY, imageW, imageH);
   }
 
   context.strokeStyle = "#ffffff";
   context.lineWidth = 12;
   context.strokeRect(imageX, imageY, imageW, imageH);
 
-  // Rareté et pouvoir
   context.fillStyle = "#24202c";
   context.textAlign = "left";
   context.font = "bold 23px Arial";
-
-  context.fillText(
-    rarity.symbol + " " + rarity.label,
-    55,
-    690
-  );
+  context.fillText(rarity.symbol + " " + rarity.label, 55, 690);
 
   context.textAlign = "right";
   context.font = "bold 21px Arial";
@@ -758,7 +772,6 @@ async function downloadCard(card = null) {
   context.lineTo(845, 710);
   context.stroke();
 
-  // Attaques
   drawAttack(
     context,
     data.attack1Name || "Attaque 1",
@@ -775,21 +788,14 @@ async function downloadCard(card = null) {
     900
   );
 
-  // Faiblesse
   context.textAlign = "left";
   context.fillStyle = "#24202c";
   context.font = "bold 23px Arial";
   context.fillText("FAIBLESSE", 55, 1030);
 
   context.font = "24px Arial";
+  context.fillText(fitText(data.weakness || "—", 50), 230, 1030);
 
-  context.fillText(
-    fitText(data.weakness || "—", 50),
-    230,
-    1030
-  );
-
-  // Description
   context.font = "22px Arial";
 
   drawWrappedText(
@@ -802,7 +808,6 @@ async function downloadCard(card = null) {
     3
   );
 
-  // Pied de carte
   context.strokeStyle = "rgba(0,0,0,.25)";
   context.beginPath();
   context.moveTo(55, 1180);
@@ -817,7 +822,6 @@ async function downloadCard(card = null) {
   context.textAlign = "right";
   context.fillText("CARTE À COLLECTIONNER", 845, 1215);
 
-  // Téléchargement
   try {
     const link = document.createElement("a");
     link.download = slugify(data.name) + ".png";
@@ -843,15 +847,7 @@ function drawAttack(context, name, description, damage, y) {
   context.textAlign = "left";
   context.font = "20px Arial";
 
-  drawWrappedText(
-    context,
-    description || " ",
-    95,
-    y + 35,
-    650,
-    25,
-    2
-  );
+  drawWrappedText(context, description || " ", 95, y + 35, 650, 25, 2);
 
   context.fillStyle = "#b69aff";
   context.beginPath();
@@ -872,18 +868,11 @@ function drawImagePlaceholder(context, x, y, width, height) {
   context.textAlign = "center";
   context.font = "bold 38px Arial";
 
-  context.fillText(
-    "TON ILLUSTRATION",
-    x + width / 2,
-    y + height / 2
-  );
+  context.fillText("TON ILLUSTRATION", x + width / 2, y + height / 2);
 }
 
 function drawCoverImage(context, image, x, y, width, height) {
-  const scale = Math.max(
-    width / image.width,
-    height / image.height
-  );
+  const scale = Math.max(width / image.width, height / image.height);
 
   const sourceWidth = width / scale;
   const sourceHeight = height / scale;
@@ -920,9 +909,7 @@ function drawFittedText(
   while (size > 15) {
     context.font = "bold " + size + "px Arial";
 
-    if (context.measureText(String(text)).width <= maxWidth) {
-      break;
-    }
+    if (context.measureText(String(text)).width <= maxWidth) break;
 
     size--;
   }
@@ -948,10 +935,7 @@ function drawWrappedText(
   for (const word of words) {
     const test = line ? line + " " + word : word;
 
-    if (
-      context.measureText(test).width > maxWidth &&
-      line
-    ) {
+    if (context.measureText(test).width > maxWidth && line) {
       context.fillText(line, x, y);
       y += lineHeight;
       lines++;
