@@ -801,15 +801,16 @@ footer {
    ZOOM PLEIN ÉCRAN
 ========================================= */
 
+
 .card-zoom-overlay {
   position: fixed;
   inset: 0;
-  z-index: 99999;
+  z-index: 999999;
   display: none;
   align-items: center;
   justify-content: center;
-  padding: 55px 15px;
-  background: rgba(5,5,12,.96);
+  padding: 65px 10px 55px;
+  background: rgba(5,5,12,.97);
   backdrop-filter: blur(15px);
   -webkit-backdrop-filter: blur(15px);
   overscroll-behavior: contain;
@@ -826,24 +827,22 @@ footer {
   justify-content: center;
   width: 100%;
   height: 100%;
-  pointer-events: none;
 }
 
 .zoomed-card {
-  pointer-events: auto;
-  width: min(92vw, calc(82vh * 5 / 7)) !important;
-  height: auto;
-  max-width: 520px;
+  width: auto !important;
+  height: min(72vh, 680px);
+  max-width: 92vw;
   aspect-ratio: 5 / 7;
-  padding: 12px;
-  border-radius: 20px;
-  box-shadow: 0 25px 100px rgba(0,0,0,.8);
+  padding: 10px;
+  border-radius: 17px;
+  flex-shrink: 0;
   cursor: default;
   animation: cardZoomIn .25s ease;
 }
 
 .zoomed-card .card-inner {
-  padding: 14px;
+  padding: 10px;
 }
 
 .zoomed-card .card-small-label {
@@ -851,90 +850,64 @@ footer {
 }
 
 .zoomed-card .card-topline h2 {
-  font-size: clamp(17px,3vh,25px);
+  font-size: clamp(15px, 3vh, 25px);
 }
 
 .zoomed-card .hp-display strong {
-  font-size: 26px;
-}
-
-.zoomed-card .hp-display small {
-  font-size: 11px;
+  font-size: 25px;
 }
 
 .zoomed-card .card-rarity-line {
-  font-size: 11px;
-  padding: 10px 2px;
-}
-
-.zoomed-card .preview-attack {
-  grid-template-columns: 30px 1fr auto;
-  gap: 10px;
-}
-
-.zoomed-card .attack-symbol {
-  width: 27px;
-  height: 27px;
-  font-size: 15px;
+  font-size: 10px;
+  padding: 8px 2px;
 }
 
 .zoomed-card .attack-copy strong {
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .zoomed-card .attack-copy p {
-  font-size: 11px;
+  font-size: 10px;
 }
 
 .zoomed-card .preview-attack > b {
-  font-size: 21px;
+  font-size: 19px;
 }
 
-.zoomed-card .weakness {
-  font-size: 11px;
-}
-
+.zoomed-card .weakness,
 .zoomed-card .card-bottom > p {
-  font-size: 11px;
+  font-size: 10px;
 }
 
 .zoomed-card .card-footer {
-  font-size: 9px;
+  font-size: 8px;
 }
 
 .card-zoom-close {
   position: absolute;
-  top: 18px;
-  right: 20px;
-  width: 46px;
-  height: 46px;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
+  width: 44px;
+  height: 44px;
   border: 1px solid rgba(255,255,255,.2);
   border-radius: 50%;
   color: white;
-  background: rgba(255,255,255,.1);
-  font-size: 30px;
-  cursor: pointer;
-  z-index: 2;
-}
-
-.card-zoom-close:hover {
-  background: rgba(255,255,255,.2);
+  background: #292837;
+  font-size: 28px;
 }
 
 .card-zoom-hint {
   position: absolute;
-  bottom: 17px;
-  left: 0;
-  width: 100%;
-  color: rgba(255,255,255,.55);
+  bottom: 14px;
+  color: rgba(255,255,255,.6);
+  font-size: 11px;
   text-align: center;
-  font-size: 12px;
   pointer-events: none;
 }
 
 body.zoom-open {
   overflow: hidden;
-  touch-action: none;
 }
 
 @keyframes zoomFadeIn {
@@ -943,15 +916,22 @@ body.zoom-open {
 }
 
 @keyframes cardZoomIn {
-  from {
-    opacity: 0;
-    transform: scale(.85);
+  from { opacity: 0; transform: scale(.9); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@media (max-width: 600px) {
+  .zoomed-card {
+    height: min(70dvh, 600px);
+    max-width: 94vw;
+    padding: 7px;
   }
-  to {
-    opacity: 1;
-    transform: scale(1);
+
+  .zoomed-card .card-inner {
+    padding: 7px;
   }
 }
+
 
 /* =========================================
    RESPONSIVE
