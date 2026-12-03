@@ -298,6 +298,94 @@ function openCardZoom(card) {
 
   content.appendChild(clone);
 
+
+function createZoomOverlay() {
+  if (cardZoomOverlay) return;
+
+  cardZoomOverlay = document.createElement("div");
+  cardZoomOverlay.className = "card-zoom-overlay";
+  cardZoomOverlay.innerHTML = `
+    <button class="card-zoom-close" type="button" aria-label="Fermer">×</button>
+    <div class="card-zoom-content"></div>
+    <p class="card-zoom-hint">Appuie à côté de la carte pour fermer</p>
+  `;
+
+  document.body.appendChild(cardZoomOverlay);
+
+  cardZoomOverlay.addEventListener("click", (event) => {
+    if (
+      event.target === cardZoomOverlay ||
+      event.target.classList.contains("card-zoom-content") ||
+      event.target.closest(".card-zoom-close")
+    ) {
+      closeCardZoom();
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closeCardZoom();
+  });
+}
+
+function openCardZoom(card) {
+  if (!card) return;
+
+  createZoomOverlay();
+
+  const content = cardZoomOverlay.querySelector(".card-zoom-content");
+  content.innerHTML = "";
+
+  const clone = $("cardPreview").cloneNode(true);
+  clone.removeAttribute("id");
+
+  const rarity = rarities[card.rarity] || rarities.common;
+
+  const values = {
+    previewName: card.name || "Sans nom",
+    previewSubject: (card.subject || "Professeur").toUpperCase(),
+    previewHP: card.hp || 120,
+    previewLevel: card.level || "PROF",
+    previewRarity: rarity.symbol + " " + rarity.label,
+    previewPower: card.power || "POUVOIR SPÉCIAL",
+    previewAttack1: card.attack1Name || "Attaque 1",
+    previewAttack1Description: card.attack1Description || "",
+    previewDamage1: card.attack1Damage ?? 0,
+    previewAttack2: card.attack2Name || "Attaque 2",
+    previewAttack2Description: card.attack2Description || "",
+    previewDamage2: card.attack2Damage ?? 0,
+    previewWeakness: card.weakness || "—",
+    previewDescription: card.description || "Une description apparaîtra ici."
+  };
+
+  Object.entries(values).forEach(([id, value]) => {
+    const element = clone.querySelector("#" + id);
+    if (element) element.textContent = value;
+  });
+
+  clone.style.setProperty("--card-color", card.color || "#e7b94f");
+  clone.className =
+    "trading-card zoomed-card rarity-" +
+    (rarities[card.rarity] ? card.rarity : "common");
+
+  const image = clone.querySelector("#previewImage");
+  const placeholder = clone.querySelector("#imagePlaceholder");
+
+  if (card.image) {
+    image.src = card.image;
+    image.hidden = false;
+    placeholder.hidden = true;
+  } else {
+    image.removeAttribute("src");
+    image.hidden = true;
+    placeholder.hidden = false;
+  }
+
+  clone.querySelectorAll("[id]").forEach((element) => {
+    element.removeAttribute("id");
+  });
+
+  content.appendChild(clone);
+
   cardZoomOverlay.classList.add("active");
   document.body.classList.add("zoom-open");
 }
@@ -307,7 +395,11 @@ function closeCardZoom() {
 
   cardZoomOverlay.classList.remove("active");
   document.body.classList.remove("zoom-open");
+
+  const content = cardZoomOverlay.querySelector(".card-zoom-content");
+  if (content) content.innerHTML = "";
 }
+
 
 // =============================================
 // IMPORTATION IMAGE
