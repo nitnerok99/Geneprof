@@ -202,6 +202,11 @@ function updatePreview() {
 // ZOOM PLEIN ÉCRAN DES CARTES
 // =============================================
 
+
+// =============================================
+// ZOOM PLEIN ÉCRAN DES CARTES
+// =============================================
+
 function createZoomOverlay() {
   if (cardZoomOverlay) return;
 
@@ -230,100 +235,9 @@ function createZoomOverlay() {
   });
 
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") closeCardZoom();
-  });
-}
-
-function openCardZoom(card) {
-  if (!card) return;
-
-  createZoomOverlay();
-
-  const content = cardZoomOverlay.querySelector(".card-zoom-content");
-  content.innerHTML = "";
-
-  const clone = $("cardPreview").cloneNode(true);
-  clone.removeAttribute("id");
-
-  const rarity = rarities[card.rarity] || rarities.common;
-
-  const setText = (id, value) => {
-    const element = clone.querySelector("#" + id);
-    if (element) element.textContent = value;
-  };
-
-  setText("previewName", card.name || "Sans nom");
-  setText("previewSubject", (card.subject || "Professeur").toUpperCase());
-  setText("previewHP", card.hp || 120);
-  setText("previewLevel", card.level || "PROF");
-  setText("previewRarity", rarity.symbol + " " + rarity.label);
-  setText("previewPower", card.power || "POUVOIR SPÉCIAL");
-
-  setText("previewAttack1", card.attack1Name || "Attaque 1");
-  setText("previewAttack1Description", card.attack1Description || "");
-  setText("previewDamage1", card.attack1Damage ?? 0);
-
-  setText("previewAttack2", card.attack2Name || "Attaque 2");
-  setText("previewAttack2Description", card.attack2Description || "");
-  setText("previewDamage2", card.attack2Damage ?? 0);
-
-  setText("previewWeakness", card.weakness || "—");
-  setText(
-    "previewDescription",
-    card.description || "Une description apparaîtra ici."
-  );
-
-  clone.style.setProperty("--card-color", card.color || "#e7b94f");
-  clone.className =
-    "trading-card zoomed-card rarity-" +
-    (rarities[card.rarity] ? card.rarity : "common");
-
-  const image = clone.querySelector("#previewImage");
-  const placeholder = clone.querySelector("#imagePlaceholder");
-
-  if (card.image) {
-    image.src = card.image;
-    image.hidden = false;
-    placeholder.hidden = true;
-  } else {
-    image.removeAttribute("src");
-    image.hidden = true;
-    placeholder.hidden = false;
-  }
-
-  // Supprime les identifiants dupliqués dans la copie.
-  clone.querySelectorAll("[id]").forEach((element) => {
-    element.removeAttribute("id");
-  });
-
-  content.appendChild(clone);
-
-
-function createZoomOverlay() {
-  if (cardZoomOverlay) return;
-
-  cardZoomOverlay = document.createElement("div");
-  cardZoomOverlay.className = "card-zoom-overlay";
-  cardZoomOverlay.innerHTML = `
-    <button class="card-zoom-close" type="button" aria-label="Fermer">×</button>
-    <div class="card-zoom-content"></div>
-    <p class="card-zoom-hint">Appuie à côté de la carte pour fermer</p>
-  `;
-
-  document.body.appendChild(cardZoomOverlay);
-
-  cardZoomOverlay.addEventListener("click", (event) => {
-    if (
-      event.target === cardZoomOverlay ||
-      event.target.classList.contains("card-zoom-content") ||
-      event.target.closest(".card-zoom-close")
-    ) {
+    if (event.key === "Escape") {
       closeCardZoom();
     }
-  });
-
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") closeCardZoom();
   });
 }
 
@@ -354,7 +268,8 @@ function openCardZoom(card) {
     previewAttack2Description: card.attack2Description || "",
     previewDamage2: card.attack2Damage ?? 0,
     previewWeakness: card.weakness || "—",
-    previewDescription: card.description || "Une description apparaîtra ici."
+    previewDescription:
+      card.description || "Une description apparaîtra ici."
   };
 
   Object.entries(values).forEach(([id, value]) => {
@@ -362,7 +277,11 @@ function openCardZoom(card) {
     if (element) element.textContent = value;
   });
 
-  clone.style.setProperty("--card-color", card.color || "#e7b94f");
+  clone.style.setProperty(
+    "--card-color",
+    card.color || "#e7b94f"
+  );
+
   clone.className =
     "trading-card zoomed-card rarity-" +
     (rarities[card.rarity] ? card.rarity : "common");
@@ -370,16 +289,19 @@ function openCardZoom(card) {
   const image = clone.querySelector("#previewImage");
   const placeholder = clone.querySelector("#imagePlaceholder");
 
-  if (card.image) {
+  if (card.image && image) {
     image.src = card.image;
     image.hidden = false;
-    placeholder.hidden = true;
+    if (placeholder) placeholder.hidden = true;
   } else {
-    image.removeAttribute("src");
-    image.hidden = true;
-    placeholder.hidden = false;
+    if (image) {
+      image.removeAttribute("src");
+      image.hidden = true;
+    }
+    if (placeholder) placeholder.hidden = false;
   }
 
+  // Évite les identifiants HTML en double dans la carte copiée.
   clone.querySelectorAll("[id]").forEach((element) => {
     element.removeAttribute("id");
   });
@@ -397,7 +319,10 @@ function closeCardZoom() {
   document.body.classList.remove("zoom-open");
 
   const content = cardZoomOverlay.querySelector(".card-zoom-content");
-  if (content) content.innerHTML = "";
+
+  if (content) {
+    content.innerHTML = "";
+  }
 }
 
 
