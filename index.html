@@ -1,36 +1,25 @@
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#10101a">
-  <meta name="application-name" content="PokeProf">
-  <meta name="description" content="PokeProf — Crée et collectionne tes cartes de professeurs.">
-
-  <title>PokeProf — Cartes à collectionner</title>
-
-  <link rel="icon" type="image/png" href="./PokePorf.png">
-  <link rel="apple-touch-icon" href="PokeProf.png">
-
+  <title>PROF GENERATOR</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800;900&display=swap" rel="stylesheet">
-
   <link rel="stylesheet" href="style.css">
   <script src="app.js" defer></script>
 </head>
-
 <body>
   <header class="topbar">
     <a class="brand" href="#" id="homeButton">
-      <img class="brand-logo" src="./PokePorf.png" alt="Logo PokeProf">
-      <span>POKE<span class="brand-highlight">PROF</span></span>
+      <span class="brand-icon">P</span>
+      <span>PROF <b>GENERATOR</b></span>
     </a>
-
     <nav>
       <button class="nav-btn active" data-view="creator">Créer une carte</button>
-      <button class="nav-btn" data-view="collection">
-        Ma collection <span id="collectionCount">0</span>
-      </button>
+      <button class="nav-btn" data-view="collection">Ma collection <span id="collectionCount">0</span></button>
     </nav>
   </header>
 
@@ -44,10 +33,8 @@
       <div class="heading-decoration">✦</div>
     </section>
 
-    <!-- CRÉATEUR -->
     <section id="creatorView" class="view active">
       <div class="workspace">
-
         <section class="editor-panel">
           <div class="panel-heading">
             <div>
@@ -58,10 +45,8 @@
           </div>
 
           <form id="cardForm">
-
             <div class="form-section">
               <h3><span>01</span> Identité</h3>
-
               <label for="cardName">Nom de la carte</label>
               <input id="cardName" maxlength="32" placeholder="Ex : Monsieur Dupont" value="Nouveau professeur">
 
@@ -70,7 +55,6 @@
                   <label for="cardSubject">Matière</label>
                   <input id="cardSubject" maxlength="24" placeholder="Mathématiques">
                 </div>
-
                 <div>
                   <label for="cardLevel">Niveau / classe</label>
                   <input id="cardLevel" maxlength="20" placeholder="Terminale">
@@ -82,7 +66,6 @@
                   <label for="cardHP">Points de vie (PV)</label>
                   <input id="cardHP" type="number" min="10" max="999" value="120">
                 </div>
-
                 <div>
                   <label for="cardRarity">Rareté</label>
                   <select id="cardRarity">
@@ -98,43 +81,34 @@
 
             <div class="form-section">
               <h3><span>02</span> Illustration</h3>
-
               <label class="upload-zone" for="cardImage">
                 <span class="upload-icon">＋</span>
                 <strong>Importer une image</strong>
                 <small>Depuis ton PC ou la galerie de ton téléphone</small>
                 <span class="upload-filename" id="imageFilename">Aucune image sélectionnée</span>
               </label>
-
               <input id="cardImage" type="file" accept="image/*" hidden>
               <button type="button" class="text-button" id="removeImage">Retirer l'image</button>
             </div>
 
             <div class="form-section">
               <h3><span>03</span> Attaques</h3>
-
               <div class="attack-editor">
                 <p class="attack-number">ATTAQUE 1</p>
-
                 <label for="attack1Name">Nom de l'attaque</label>
                 <input id="attack1Name" maxlength="30" value="Interrogation surprise">
-
                 <label for="attack1Description">Description</label>
-                <textarea id="attack1Description" maxlength="110" rows="2">Le professeur sort un contrôle sans prévenir.</textarea>
-
+                <textarea id="attack1Description" maxlength="110" rows="2" placeholder="Décris l'attaque...">Le professeur sort un contrôle sans prévenir.</textarea>
                 <label for="attack1Damage">Dégâts</label>
                 <input id="attack1Damage" type="number" min="0" max="999" value="50">
               </div>
 
               <div class="attack-editor">
                 <p class="attack-number">ATTAQUE 2</p>
-
                 <label for="attack2Name">Nom de l'attaque</label>
                 <input id="attack2Name" maxlength="30" value="Devoir maison">
-
                 <label for="attack2Description">Description</label>
-                <textarea id="attack2Description" maxlength="110" rows="2">Un exercice supplémentaire pour tout le monde.</textarea>
-
+                <textarea id="attack2Description" maxlength="110" rows="2" placeholder="Décris l'attaque...">Un exercice supplémentaire pour tout le monde.</textarea>
                 <label for="attack2Damage">Dégâts</label>
                 <input id="attack2Damage" type="number" min="0" max="999" value="90">
               </div>
@@ -142,7 +116,6 @@
 
             <div class="form-section">
               <h3><span>04</span> Détails supplémentaires</h3>
-
               <label for="cardPower">Pouvoir spécial</label>
               <input id="cardPower" maxlength="50" placeholder="Ex : Silence absolu">
 
@@ -163,12 +136,10 @@
               <button type="button" class="secondary-button" id="resetButton">Réinitialiser</button>
               <button type="submit" class="primary-button" id="saveButton">＋ Sauvegarder la carte</button>
             </div>
-
             <p class="form-message" id="formMessage" aria-live="polite"></p>
           </form>
         </section>
 
-        <!-- APERÇU -->
         <aside class="preview-panel">
           <div class="preview-heading">
             <div>
@@ -181,13 +152,11 @@
           <div class="card-stage">
             <article class="trading-card rarity-common" id="cardPreview">
               <div class="card-inner">
-
                 <div class="card-topline">
                   <div>
                     <span class="card-small-label" id="previewSubject">PROFESSEUR</span>
                     <h2 id="previewName">Nouveau professeur</h2>
                   </div>
-
                   <div class="hp-display">
                     <small>PV</small>
                     <strong id="previewHP">120</strong>
@@ -197,13 +166,11 @@
 
                 <div class="illustration-frame">
                   <img id="previewImage" alt="Illustration de la carte" hidden>
-
                   <div class="image-placeholder" id="imagePlaceholder">
                     <span>✦</span>
                     <strong>TON ILLUSTRATION</strong>
                     <small>Ajoute une image pour personnaliser ta carte</small>
                   </div>
-
                   <span class="level-chip" id="previewLevel">PROF</span>
                 </div>
 
@@ -221,7 +188,6 @@
                     </div>
                     <b><span id="previewDamage1">50</span></b>
                   </div>
-
                   <div class="preview-attack">
                     <div class="attack-symbol">✦</div>
                     <div class="attack-copy">
@@ -233,34 +199,23 @@
                 </div>
 
                 <div class="card-bottom">
-                  <div class="weakness">
-                    <b>FAIBLESSE</b>
-                    <span id="previewWeakness">—</span>
-                  </div>
-
+                  <div class="weakness"><b>FAIBLESSE</b><span id="previewWeakness">—</span></div>
                   <p id="previewDescription">Une description apparaîtra ici.</p>
-
                   <div class="card-footer">
-                    <span>POKEPROF</span>
-                    <span id="previewEdition">CARTE À COLLECTIONNER</span>
+                    <span>PROF GENERATOR</span>
+                    <span id="previewEdition">CARTE 001</span>
                   </div>
                 </div>
-
               </div>
             </article>
           </div>
 
-          <button type="button" class="download-button" id="downloadButton">
-            ↓ Télécharger la carte en PNG
-          </button>
-
-          <p class="preview-note">Appuie sur la carte pour l'agrandir en plein écran.</p>
+          <button type="button" class="download-button" id="downloadButton">↓ Télécharger la carte en PNG</button>
+          <p class="preview-note">L'aperçu se met à jour automatiquement pendant que tu écris.</p>
         </aside>
-
       </div>
     </section>
 
-    <!-- COLLECTION -->
     <section id="collectionView" class="view">
       <div class="collection-heading">
         <div>
@@ -268,13 +223,11 @@
           <h2>Ma collection</h2>
           <p class="subtitle">Toutes les cartes que tu as sauvegardées.</p>
         </div>
-
         <button class="primary-button" id="newCardButton">＋ Nouvelle carte</button>
       </div>
 
       <div class="collection-tools">
         <input id="collectionSearch" type="search" placeholder="Rechercher une carte...">
-
         <select id="collectionFilter">
           <option value="all">Toutes les raretés</option>
           <option value="common">Communes</option>
@@ -286,7 +239,6 @@
       </div>
 
       <div class="collection-grid" id="collectionGrid"></div>
-
       <div class="empty-collection" id="emptyCollection">
         <div>✦</div>
         <h3>Ta collection est vide</h3>
@@ -297,7 +249,7 @@
   </main>
 
   <footer>
-    <span>POKEPROF</span>
+    <span>PROF GENERATOR</span>
     <span>Crée tes propres cartes ✦</span>
   </footer>
 
