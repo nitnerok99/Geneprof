@@ -15,6 +15,10 @@
   padding: 0;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 body {
   min-height: 100vh;
   background:
@@ -50,22 +54,20 @@ button {
   color: white;
   text-decoration: none;
   font-family: Outfit, sans-serif;
-  font-weight: 800;
+  font-size: 19px;
+  font-weight: 900;
   letter-spacing: 1px;
 }
 
-.brand b {
-  color: var(--accent);
+.brand-logo {
+  width: 43px;
+  height: 43px;
+  object-fit: contain;
+  border-radius: 9px;
 }
 
-.brand-icon {
-  width: 35px;
-  height: 35px;
-  display: grid;
-  place-items: center;
-  border-radius: 10px;
-  background: linear-gradient(135deg,#a98aff,#6240b6);
-  font-size: 21px;
+.brand-highlight {
+  color: var(--accent);
 }
 
 .topbar nav {
@@ -83,7 +85,8 @@ button {
   font-weight: 700;
 }
 
-.nav-btn.active, .nav-btn:hover {
+.nav-btn.active,
+.nav-btn:hover {
   color: white;
   background: var(--panel-light);
 }
@@ -157,7 +160,8 @@ main {
   padding-bottom: 55px;
 }
 
-.editor-panel, .preview-panel {
+.editor-panel,
+.preview-panel {
   min-width: 0;
   padding: 25px;
   border: 1px solid var(--border);
@@ -165,18 +169,22 @@ main {
   background: rgba(25,25,37,.92);
 }
 
-.panel-heading, .preview-heading {
+.panel-heading,
+.preview-heading {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 25px;
 }
 
-.panel-heading h2, .preview-heading h2, .collection-heading h2 {
+.panel-heading h2,
+.preview-heading h2,
+.collection-heading h2 {
   font: 700 22px Outfit,sans-serif;
 }
 
-.step-tag, .live-indicator {
+.step-tag,
+.live-indicator {
   color: var(--muted);
   font-size: 10px;
   font-weight: 800;
@@ -222,7 +230,9 @@ label {
   font-weight: 700;
 }
 
-input:not([type="file"]):not([type="color"]), textarea, select {
+input:not([type="file"]):not([type="color"]),
+textarea,
+select {
   width: 100%;
   min-height: 43px;
   padding: 11px 12px;
@@ -239,7 +249,9 @@ textarea {
   resize: vertical;
 }
 
-input:focus, textarea:focus, select:focus {
+input:focus,
+textarea:focus,
+select:focus {
   border-color: #9c7ce5 !important;
   box-shadow: 0 0 0 3px rgba(156,124,229,.12);
 }
@@ -288,7 +300,8 @@ select option {
   font-size: 13px;
 }
 
-.upload-zone small, .upload-filename {
+.upload-zone small,
+.upload-filename {
   color: var(--muted);
   font-size: 11px;
 }
@@ -350,7 +363,9 @@ input[type="color"] {
   margin-top: 20px;
 }
 
-.primary-button, .secondary-button, .download-button {
+.primary-button,
+.secondary-button,
+.download-button {
   min-height: 45px;
   padding: 0 17px;
   border: 0;
@@ -364,7 +379,8 @@ input[type="color"] {
   background: linear-gradient(135deg,#c7b0ff,#9572df);
 }
 
-.primary-button:hover, .download-button:hover {
+.primary-button:hover,
+.download-button:hover {
   filter: brightness(1.1);
   transform: translateY(-1px);
 }
@@ -732,6 +748,11 @@ input[type="color"] {
   color: #ff9a9a;
 }
 
+.no-results {
+  color: var(--muted);
+  font-size: 13px;
+}
+
 .empty-collection {
   padding: 60px 20px;
   text-align: center;
@@ -822,7 +843,8 @@ footer {
     gap: 15px;
   }
 
-  .editor-panel, .preview-panel {
+  .editor-panel,
+  .preview-panel {
     padding: 17px;
     border-radius: 14px;
   }
